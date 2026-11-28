@@ -4,7 +4,7 @@
 // group's box to its nodes and arrow lines after ELK made room for the labels too; the
 // box keeps that size, and `outlineGroupLabels` runs the group's border around the label.
 import { afterEach, describe, expect, test } from 'vitest';
-import { outlineGroupLabels } from '../src/group-frames';
+import { outlineGroupLabels, readableGroupTitles } from '../src/group-frames';
 
 afterEach(() => { document.body.innerHTML = ''; });
 
@@ -93,5 +93,27 @@ describe('a group\'s border runs around an arrow label that passes it', () => {
     const before = svg.outerHTML;
     outlineGroupLabels(svg);
     expect(svg.outerHTML).toBe(before);
+  });
+});
+
+describe('a group title reads on its group color (Q318)', () => {
+  const titled = (fill: string, ink: string) => {
+    document.body.innerHTML = `<svg xmlns="${NS}"><g class="root"><g class="cluster"><rect style="fill:${fill}" x="0" y="0" width="100" height="100"></rect>`
+      + `<g class="cluster-label"><foreignObject width="40" height="24"><div><span class="nodeLabel" style="color:${ink}"><p style="color:${ink}">T</p></span></div></foreignObject></g></g></g></svg>`;
+    const svg = document.querySelector('svg')!;
+    readableGroupTitles(svg);
+    return svg.querySelector<HTMLElement>('.cluster-label p')!.style.color;
+  };
+
+  test('a light title on a light swatch turns dark', () => {
+    expect(titled('#fff3bf', '#c8d4d6')).toBe('rgb(42, 51, 54)');
+  });
+
+  test('a title that already reads keeps its color', () => {
+    expect(titled('#fff3bf', '#333333')).toBe('rgb(51, 51, 51)');
+  });
+
+  test('a dark title on a dark fill turns light', () => {
+    expect(titled('#0e262c', '#2a3336')).toBe('rgb(230, 238, 239)');
   });
 });

@@ -103,6 +103,23 @@ function readable(ink: string, fill: string): string {
   return luminance(back) > 0.18 ? '#2a3336' : '#e6eeef';
 }
 
+/**
+ * A group's title that reads on its group's color (Q318, the user, 2026-11-28): a
+ * swatch's light fill in the dark theme left the theme's light title nearly invisible.
+ * A title whose color reads below contrast 3 on its group's fill gets a dark or a light
+ * gray instead; every other title keeps its color.
+ */
+export function readableGroupTitles(svg: SVGSVGElement): void {
+  for (const rect of svg.querySelectorAll<SVGRectElement>('g.cluster > rect:not(.label-outline)')) {
+    const fill = fillOf(rect);
+    if (!fill) continue;
+    const texts = [...(rect.parentElement?.querySelectorAll<HTMLElement>(':scope > g.cluster-label :is(span, p)') ?? [])];
+    const ink = texts.length ? getComputedStyle(texts[texts.length - 1]).color : '';
+    const next = readable(ink, fill);
+    if (next !== ink) for (const t of texts) t.style.color = next;
+  }
+}
+
 export function outlineGroupLabels(svg: SVGSVGElement): void {
   let count = 0;
   const prefix = `${svg.id || 'chart'}-label-outline`;

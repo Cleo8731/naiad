@@ -8,7 +8,7 @@ import { placeLabelsNearSource } from './elk-options';
 import { addDirectionMarks } from './direction-marks';
 import { raiseGroupTitles } from './group-titles';
 import { markLabelsInGroups } from './label-pills';
-import { outlineGroupLabels } from './group-frames';
+import { outlineGroupLabels, readableGroupTitles } from './group-frames';
 import { lightArrow, unlightArrows, unreadyArrows } from './arrow-hover';
 import { layChips, type ChipWish, type Edge } from './chip-layout';
 import { readyToLift, relockColors, unlockColors, unready } from './class-colors';
@@ -482,6 +482,7 @@ export class Chart {
     const el = this.canvas.querySelector('svg');
     if (!el) return;
     outlineGroupLabels(el);
+    readableGroupTitles(el);
     const box = el.viewBox.baseVal;
     this.size = { w: box.width, h: box.height };
     this.origin = { x: box.x, y: box.y };
@@ -1603,6 +1604,7 @@ export function drawForPaper(text: string, snap: Snap, holder: HTMLElement): Pro
     const el = holder.querySelector('svg');
     if (!el) return null;
     outlineGroupLabels(el);
+    readableGroupTitles(el);
     const box = el.viewBox.baseVal;
     el.setAttribute('width', String(box.width));
     el.setAttribute('height', String(box.height));
