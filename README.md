@@ -69,16 +69,10 @@ and for agents: [FILE-FORMAT.md](FILE-FORMAT.md).
 1. Open the [latest release](https://github.com/Cleo8731/naiad/releases/latest) and,
    under **Assets**, download the file ending in `_x64-setup.exe`. The two "Source
    code" files are for building Naiad yourself.
-2. To check the download (you can skip this), run this in PowerShell in the folder that
-   holds it, with the name of the file you downloaded, and compare the hash it prints
-   with the SHA-256 shown beside the file on the release page:
-
-   ```powershell
-   Get-FileHash .\Naiad_1.2.2_x64-setup.exe
-   ```
-
-3. Run the installer. It is not signed, so Windows may show "Windows protected your
-   PC": click **More info**, then **Run anyway**.
+2. Run the installer. It is not signed, so Windows may show "Windows protected your
+   PC": click **More info**, then **Run anyway**. The source is here under the MIT
+   License, and you can build the installer yourself instead
+   ([Building from source](#building-from-source)).
 
 The installer puts Naiad in `%LOCALAPPDATA%\Naiad` for your Windows user (about 5.7 MB),
 without administrator rights. It registers Naiad for `.mmd` and `.mermaid` files, so a
@@ -88,8 +82,7 @@ file with **Open a file**, or start one with **New flowchart**.
 To update, run a newer release's installer: it installs over the old version. To
 uninstall, open Windows **Settings**, then **Apps**, **Installed apps**, and uninstall
 Naiad there. Your settings and recent files stay in `%LOCALAPPDATA%\app.naiad.desktop`
-unless you tick **Delete the application data** in the uninstaller. To make the
-installer yourself, see [Building from source](#building-from-source).
+unless you tick **Delete the application data** in the uninstaller.
 
 ## Using Naiad
 
