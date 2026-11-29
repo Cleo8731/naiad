@@ -29,10 +29,11 @@ const holes = (svg: SVGSVGElement, r: Element) => {
 };
 
 describe('a group\'s border runs around an arrow label that passes it', () => {
-  test('a label past the box\'s side: the box keeps its size, and the label\'s shape joins it with room around it', () => {
+  test('a label past the box\'s side: the box keeps its size, and the label\'s shape joins it, touching it', () => {
     // The shape of the user's report, as Mermaid drew it: the group trimmed to 12..236,
     // the 200 px label centered at 180.5, so it ran 44.5 px past the right side. The
-    // copies reach 6 px past the label's pill, so the pill sits on the group's color.
+    // copies reach half the group's border past the label's pill, so the border touches
+    // the pill: 0.5 px as drawn, and more for the window's marks (`style.css`).
     const svg = drawn(group('a', 12, 12, 224, 375), label(180.5, 190.5, 200, 43));
     outlineGroupLabels(svg);
     // The fill copy comes before the group's rectangle (under it), the border copy after.
@@ -40,16 +41,19 @@ describe('a group\'s border runs around an arrow label that passes it', () => {
     expect(rest).toEqual([]);
     expect(own.classList.contains('label-outline')).toBe(false);
     expect(box(own)).toEqual([12, 12, 224, 375]);
+    const grow = 'var(--label-outline-grow, 0.5px)';
     for (const copy of [fill, line]) {
       expect(copy.classList.contains('label-outline')).toBe(true);
-      expect(box(copy)).toEqual([74.5, 163, 212, 55]);
-      expect(copy.style.getPropertyValue('rx')).toBe('27.5px');
+      expect(box(copy)).toEqual([80, 168.5, 201, 44]);
+      expect(copy.getAttribute('style')).toContain(`x: calc(80.5px - ${grow})`);
+      expect(copy.getAttribute('style')).toContain(`width: calc(200px + 2 * ${grow})`);
+      expect(copy.getAttribute('style')).toContain(`rx: calc(21.5px + ${grow})`);
     }
     expect(fill.style.getPropertyValue('stroke')).toBe('none');
     expect(fill.hasAttribute('mask')).toBe(false);
     expect(line.style.getPropertyValue('fill')).toBe('none');
-    // The box is hidden 1 px short of the copies' edge, and the border copy inside the box.
-    expect(holes(svg, own)).toEqual([[75.5, 164, 210, 53]]);
+    // The box is hidden inside the pill, 1 px short of its edge, and the border copy inside the box.
+    expect(holes(svg, own)).toEqual([[81.5, 170, 198, 41]]);
     expect(holes(svg, line)).toEqual([[12, 12, 224, 375]]);
     // The title stays where Mermaid put it.
     expect(svg.querySelector('#c-a > g.cluster-label')!.getAttribute('transform')).toBe(`translate(${12 + 224 / 2 - 20}, 12)`);
@@ -79,8 +83,8 @@ describe('a group\'s border runs around an arrow label that passes it', () => {
     // A wider label, 110..310, passes both.
     const both = drawn(group('outer', 0, 0, 300, 300) + group('inner', 24, 40, 200, 200), label(210, 140, 200, 24));
     outlineGroupLabels(both);
-    expect(box(rects(both, 'inner')[0])).toEqual([104, 122, 212, 36]);
-    expect(box(rects(both, 'outer')[0])).toEqual([104, 122, 212, 36]);
+    expect(box(rects(both, 'inner')[0])).toEqual([109.5, 127.5, 201, 25]);
+    expect(box(rects(both, 'outer')[0])).toEqual([109.5, 127.5, 201, 25]);
   });
 
   test('each mask has its own id, under the drawing\'s id', () => {

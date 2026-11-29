@@ -11,7 +11,7 @@
  * label inside a group (Q176, `label-pills.ts`), as the user asked on 2026-11-28.
  *
  * How it is drawn: each such pill gets two copies of the group's rectangle in the pill's
- * shape, grown by `GROW`, siblings of the rectangle, so they take the group's colors and
+ * shape, grown by half the group's border (`GROW`), siblings of the rectangle, so they take the group's colors and
  * the window's hover, selection, highlight and drop marks: one holds only the fill, under
  * the rectangle, and one only the border, over it. A mask hides the rectangle inside the
  * copies, and the border copy inside the rectangle, so only the outline of the two
@@ -25,12 +25,26 @@ const NS = 'http://www.w3.org/2000/svg';
 /** How far a mask reaches past what it masks, so a border's outer half and a highlight's halo stay whole. */
 const REACH = 40;
 /**
- * How far a copy reaches past its label's pill, in the pill's shape, so the pill sits on
- * the group's color inside the border, as a label inside the group does (the user,
- * 2026-11-28: a border on the pill's own edge looked thinner, half hidden under the
- * pill, and "cutting into" it). The copy is drawn under the arrows and labels.
+ * How far a copy reaches past its label's pill: half the group's border, so the border
+ * runs just outside the pill, touching it (the user, 2026-11-28: a border on the pill's
+ * own edge was half hidden under the pill, which is drawn above it, and room between the
+ * two was not wanted). A border is drawn centered on its shape's edge. The width changes
+ * with the group's state, so the stylesheet sets `--label-outline-grow` for each
+ * (`style.css`); this is the drawn 1 px border's half, the fallback.
  */
-const GROW = 6;
+const GROW = 0.5;
+const GROW_VAR = `var(--label-outline-grow, ${GROW}px)`;
+
+/** A copy's geometry in its style, from the label's pill `b`, grown by the group's state. */
+function grow(tag: SVGElement, b: Box): void {
+  const set = (k: string, v: string) => tag.style.setProperty(k, v);
+  set('x', `calc(${b.x}px - ${GROW_VAR})`);
+  set('y', `calc(${b.y}px - ${GROW_VAR})`);
+  set('width', `calc(${b.w}px + 2 * ${GROW_VAR})`);
+  set('height', `calc(${b.h}px + 2 * ${GROW_VAR})`);
+  set('rx', `calc(${b.h / 2}px + ${GROW_VAR})`);
+  set('ry', `calc(${b.h / 2}px + ${GROW_VAR})`);
+}
 
 interface Box { x: number; y: number; w: number; h: number }
 
@@ -156,23 +170,26 @@ export function outlineGroupLabels(svg: SVGSVGElement): void {
       const own = { box: local(g.box), r: cornerOf(g.rect) };
       const pills = out.map((l) => {
         const b = local(l.box);
-        return { box: { x: b.x - GROW, y: b.y - GROW, w: b.w + 2 * GROW, h: b.h + 2 * GROW }, r: b.h / 2 + GROW };
+        return { pill: b, box: { x: b.x - GROW, y: b.y - GROW, w: b.w + 2 * GROW, h: b.h + 2 * GROW }, r: b.h / 2 + GROW };
       });
-      // The rectangle is hidden 1 px short of each copy's edge, so the fill copy under it
-      // runs past that edge: two smoothed edges in one place leave a hairline of what lies
-      // behind (seen in the dark theme).
-      const short = pills.map(({ box: b, r }) => ({ box: { x: b.x + 1, y: b.y + 1, w: b.w - 2, h: b.h - 2 }, r: r - 1 }));
+      // The rectangle is hidden inside each pill, 1 px short of its edge: there the pill,
+      // drawn above, covers it, and so no hairline shows where two smoothed edges would
+      // meet (seen in the dark theme). Between the pill and the outline lies only the
+      // outline's border, which is drawn over the rectangle.
+      const short = pills.map(({ pill: b }) => ({ box: { x: b.x + 1, y: b.y + 1, w: b.w - 2, h: b.h - 2 }, r: b.h / 2 - 1 }));
       g.rect.setAttribute('mask', mask(defs, `${prefix}-${++count}`, own.box, short));
       let after: Element = g.rect;
       for (const pill of pills) {
         // Two copies: the fill, under the group's rectangle, so it shows where that one
         // is hidden; and the border, over it, hidden inside the group's rectangle.
         const fill = shape(g.rect.cloneNode() as SVGRectElement, pill.box, pill.r, '');
+        grow(fill, pill.pill);
         fill.classList.add('label-outline');
         fill.style.setProperty('stroke', 'none', 'important');
         fill.removeAttribute('mask');
         g.rect.before(fill);
         const line = shape(g.rect.cloneNode() as SVGRectElement, pill.box, pill.r, '');
+        grow(line, pill.pill);
         line.classList.add('label-outline');
         line.style.setProperty('fill', 'none', 'important');
         line.setAttribute('mask', mask(defs, `${prefix}-${++count}`, pill.box, [own]));
