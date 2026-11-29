@@ -20,7 +20,7 @@ function offset(el: Element | null, root: Element): [number, number] {
 
 export function markLabelsInGroups(svg: SVGSVGElement): void {
   for (const root of svg.querySelectorAll<SVGGElement>('g.root')) {
-    const boxes = [...root.querySelectorAll<SVGRectElement>('g.cluster > rect')].map((rect) => {
+    const boxes = [...root.querySelectorAll<SVGRectElement>('g.cluster > rect:not(.label-outline)')].map((rect) => {
       const [dx, dy] = offset(rect.parentElement, root);
       const n = (name: string) => Number(rect.getAttribute(name) ?? 0);
       return { x: n('x') + dx, y: n('y') + dy, w: n('width'), h: n('height') };

@@ -7,21 +7,30 @@
  * inside a group, such as one of two arrows between the same two nodes, then runs past
  * the group's edge, onto the chart's background. The box keeps its trimmed size, so the
  * room beside the group stays as the layout left it; where a label runs past the box, the
- * group's border runs around the label's own pill, and the pill takes the group's color.
+ * group's border runs around the label's own pill. The label keeps the pill color of a
+ * label inside a group (Q176, `label-pills.ts`), as the user asked on 2026-11-28.
  *
- * How it is drawn: each such pill gets a copy of the group's rectangle in the pill's
- * shape, a sibling of the rectangle, so it takes the group's colors and the window's
- * hover, selection, highlight and drop marks. A mask hides the rectangle's border inside
- * the pills, and each pill's fill and border inside the rectangle, so only the outline
- * of the two together shows. Groups inside groups each get their own. The pill lies
- * where ELK made room for the label, so the outline covers nothing new; it is drawn
- * under the arrows and labels, as the group is. Drawing only: the file and the layout
- * are not touched.
+ * How it is drawn: each such pill gets two copies of the group's rectangle in the pill's
+ * shape, grown by `GROW`, siblings of the rectangle, so they take the group's colors and
+ * the window's hover, selection, highlight and drop marks: one holds only the fill, under
+ * the rectangle, and one only the border, over it. A mask hides the rectangle inside the
+ * copies, and the border copy inside the rectangle, so only the outline of the two
+ * together shows, around one fill. Groups inside groups each get their own. The
+ * pill lies where ELK made room for the label, so the outline covers nothing new; it is
+ * drawn under the arrows and labels, as the group is. Drawing only: the file and the
+ * layout are not touched.
  */
 
 const NS = 'http://www.w3.org/2000/svg';
 /** How far a mask reaches past what it masks, so a border's outer half and a highlight's halo stay whole. */
 const REACH = 40;
+/**
+ * How far a copy reaches past its label's pill, in the pill's shape, so the pill sits on
+ * the group's color inside the border, as a label inside the group does (the user,
+ * 2026-11-28: a border on the pill's own edge looked thinner, half hidden under the
+ * pill, and "cutting into" it). The copy is drawn under the arrows and labels.
+ */
+const GROW = 6;
 
 interface Box { x: number; y: number; w: number; h: number }
 
@@ -138,7 +147,6 @@ export function outlineGroupLabels(svg: SVGSVGElement): void {
       const [x, y] = offset(label, root);
       return [{ label, cx: x, cy: y, box: { x: x - w / 2, y: y - h / 2, w, h } }];
     });
-    const outlined = new Set<(typeof labels)[number]>();
     for (const g of groups) {
       const out = labels.filter((l) => holds(g.box, l.cx, l.cy) && passes(g.box, l.box));
       if (out.length === 0) continue;
@@ -146,30 +154,31 @@ export function outlineGroupLabels(svg: SVGSVGElement): void {
       if (!defs) { defs = document.createElementNS(NS, 'defs'); svg.prepend(defs); }
       const local = (b: Box): Box => ({ x: b.x - g.dx, y: b.y - g.dy, w: b.w, h: b.h });
       const own = { box: local(g.box), r: cornerOf(g.rect) };
-      const pills = out.map((l) => ({ box: local(l.box), r: l.box.h / 2 }));
-      g.rect.setAttribute('mask', mask(defs, `${prefix}-${++count}`, own.box, pills));
+      const pills = out.map((l) => {
+        const b = local(l.box);
+        return { box: { x: b.x - GROW, y: b.y - GROW, w: b.w + 2 * GROW, h: b.h + 2 * GROW }, r: b.h / 2 + GROW };
+      });
+      // The rectangle is hidden 1 px short of each copy's edge, so the fill copy under it
+      // runs past that edge: two smoothed edges in one place leave a hairline of what lies
+      // behind (seen in the dark theme).
+      const short = pills.map(({ box: b, r }) => ({ box: { x: b.x + 1, y: b.y + 1, w: b.w - 2, h: b.h - 2 }, r: r - 1 }));
+      g.rect.setAttribute('mask', mask(defs, `${prefix}-${++count}`, own.box, short));
       let after: Element = g.rect;
       for (const pill of pills) {
-        const copy = shape(g.rect.cloneNode() as SVGRectElement, pill.box, pill.r, '');
-        copy.classList.add('label-outline');
-        copy.setAttribute('mask', mask(defs, `${prefix}-${++count}`, pill.box, [own]));
-        after.after(copy);
-        after = copy;
+        // Two copies: the fill, under the group's rectangle, so it shows where that one
+        // is hidden; and the border, over it, hidden inside the group's rectangle.
+        const fill = shape(g.rect.cloneNode() as SVGRectElement, pill.box, pill.r, '');
+        fill.classList.add('label-outline');
+        fill.style.setProperty('stroke', 'none', 'important');
+        fill.removeAttribute('mask');
+        g.rect.before(fill);
+        const line = shape(g.rect.cloneNode() as SVGRectElement, pill.box, pill.r, '');
+        line.classList.add('label-outline');
+        line.style.setProperty('fill', 'none', 'important');
+        line.setAttribute('mask', mask(defs, `${prefix}-${++count}`, pill.box, [own]));
+        after.after(line);
+        after = line;
       }
-      for (const l of out) outlined.add(l);
-    }
-    // The pill takes the color of the innermost group its center lies in, the smallest,
-    // and its text the color of that group's title, so it reads on a group of any color
-    // in either theme (a swatch's light fill in the dark theme has dark text).
-    for (const l of outlined) {
-      const inner = groups.filter((g) => holds(g.box, l.cx, l.cy)).sort((a, b) => a.box.w * a.box.h - b.box.w * b.box.h)[0];
-      const fill = inner ? fillOf(inner.rect) : '';
-      const pill = l.label.querySelector<HTMLElement>('.labelBkg');
-      if (!fill || !pill) continue;
-      pill.style.backgroundColor = fill;
-      const title = inner.rect.parentElement?.querySelector(':scope > g.cluster-label p, :scope > g.cluster-label span');
-      const text = pill.querySelector<HTMLElement>('span.edgeLabel');
-      if (text) text.style.color = readable(title ? getComputedStyle(title).color : '', fill);
     }
   }
 }

@@ -31,7 +31,7 @@ export function raiseGroupTitles(svg: SVGSVGElement): void {
         plate.setAttribute('y', String(TOP));
         plate.setAttribute('width', String(Number(box.getAttribute('width') ?? 0) + 2 * SIDE));
         plate.setAttribute('height', String(Math.max(0, Number(box.getAttribute('height') ?? 0) - TOP)));
-        const rect = group.querySelector<SVGRectElement>(':scope > rect');
+        const rect = group.querySelector<SVGRectElement>(':scope > rect:not(.label-outline)');
         const fill = rect ? rect.style.fill || getComputedStyle(rect).fill : '';
         if (fill) plate.style.fill = fill;
         title.prepend(plate);
