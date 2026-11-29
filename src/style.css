@@ -701,9 +701,9 @@ body.dragging-tab #app { pointer-events: none; }
 /* The outline around an arrow label that runs past its group (`group-frames.ts`) lies
    half the group's border outside the label, so the border touches the label (the user,
    2026-11-28): 1 px drawn (0.5, its fallback), and the marks' widths below. */
-.canvas .cluster.hov > rect.label-outline { --label-outline-grow: 0.75px; }
-.canvas .cluster.sel > rect.label-outline { --label-outline-grow: 1px; }
-.canvas .cluster.drop > rect.label-outline { --label-outline-grow: 1.25px; }
+.canvas:not(#_) .cluster.hov > rect.label-outline { --label-outline-grow: 0.75px; }
+.canvas:not(#_) .cluster.sel > rect.label-outline { --label-outline-grow: 1px; }
+.canvas:not(#_) .cluster.drop > rect.label-outline { --label-outline-grow: 1.25px; }
 .canvas .node :is(polygon, path) { stroke-linejoin: round; }
 /* The rules for the window's marks on nodes and groups start `.canvas:not(#_)`: the
    `:not(#_)` matches every canvas but weighs as an id, so they beat the chart's own class
