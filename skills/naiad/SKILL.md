@@ -1,6 +1,6 @@
 ---
 name: naiad
-description: Make or change a flowchart as a Naiad file, a plain Mermaid flowchart (a .mmd or .mermaid file) in which a node has a short title and can have a longer description kept in %% comment lines. Use when asked to draw, create, update or fix a flowchart or a diagram of a process, pipeline or architecture that a project is made of or carries out, when working on a .mmd or .mermaid file. Not for the plan of how to build something (its tasks, phases or order of work).
+description: Make or change a flowchart as a Naiad file, a plain Mermaid flowchart (a .mmd or .mermaid file) in which a node has a short title and can have a longer description kept in %% comment lines. Use only when the user asks for a flowchart, diagram or other visual of a system, pipeline, process or decision tree that a project is made of or carries out, or asks to update or fix a .mmd or .mermaid file. Never suggest a flowchart unasked. Not for the plan of how to build something (its tasks, phases or order of work).
 ---
 
 # Naiad flowcharts
@@ -17,6 +17,11 @@ connect, how data moves through it, the steps a user or the program goes through
 the choices its code makes. A flowchart is not for how the work of building it is
 planned: the tasks, phases, order of work or review steps of a change. Never offer to
 draw such a plan; draw one only when the user asks for it by name.
+
+When to draw: only when the user asks for one, in whatever words: a flowchart, a
+diagram, a chart or a picture of a system, a pipeline, a process or a decision tree.
+Never suggest or offer a flowchart on your own, even when the work at hand would make a
+good one. A request to change a flowchart file that already exists counts as asking.
 
 Work in this order: find out whether `naiad` can run (step 1), write the file by the
 rules (step 2), check it (step 3), show it (step 4), report (step 5).

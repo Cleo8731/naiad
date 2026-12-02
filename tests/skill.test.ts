@@ -153,6 +153,13 @@ describe('what the skill repeats from other files', () => {
     expect(flat).toContain('Never offer to draw such a plan');
   });
 
+  test('the skill draws only when the user asks, and never suggests a flowchart on its own', () => {
+    const flat = skill.replace(/\s+/g, ' ');
+    expect(flat).toContain('Use only when the user asks for a flowchart'); // the description, which decides when the skill is used
+    expect(flat).toContain('Never suggest a flowchart unasked.');
+    expect(flat).toContain('Never suggest or offer a flowchart on your own');
+  });
+
   test('the skill says to write a chart in everyday words', () => {
     expect(section(skill, 'Titles and ids').replace(/\s+/g, ' ')).toContain('everyday words');
   });
